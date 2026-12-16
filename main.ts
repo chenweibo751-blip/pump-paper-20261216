@@ -26,14 +26,14 @@ import { LAMPORTS_PER_SOL, runBot, type OrderInput } from './vendor/makefun-bot.
 
 const SOL = Number(LAMPORTS_PER_SOL);
 const MIN_STAKE = 12_000_000n; // 0.012 SOL, above the 0.01 round-trip bar
-const MAX_STAKE = 60_000_000n; // 0.06 SOL ceiling per coin
+const MAX_STAKE = 45_000_000n; // 0.045 SOL ceiling per coin
 const MAX_BUYS = 90;
-const TAKE_PROFIT = 1.38; // value/cost, fees already inside cost
-const STOP_LOSS = 0.84;
-const TRAIL_ARM = 1.3;
-const TRAIL_GIVEBACK = 0.88;
-const MAX_HOLD_SLOTS = 1100;
-const STALE_SLOTS = 450;
+const TAKE_PROFIT = 1.3; // value/cost, fees already inside cost
+const STOP_LOSS = 0.88;
+const TRAIL_ARM = 1.24;
+const TRAIL_GIVEBACK = 0.9;
+const MAX_HOLD_SLOTS = 750;
+const STALE_SLOTS = 350;
 
 interface Coin {
   createdSlot: number;
@@ -74,6 +74,12 @@ await runBot({
         pendingBuy.delete(f.mint);
         if (f.status === 'filled') {
           held.set(f.mint, { entrySlot: batch.slot, peakValue: 1, selling: false });
+        } else {
+          // Slippage guard refused a chased fill: allow a fresh trigger to
+          // re-decide this coin instead of writing it off.
+          const c = coins.get(f.mint);
+          if (c) c.decided = false;
+          bought -= 1;
         }
       } else if (f.status === 'filled') {
         held.delete(f.mint);
@@ -154,8 +160,8 @@ await runBot({
     for (const [mint, c] of coins) {
       if (c.decided || held.has(mint) || pendingBuy.has(mint)) continue;
       const age = batch.slot - c.createdSlot;
-      const maxAge = filler ? 5_000 : 900;
-      const maxTrades = filler ? 25 : 10;
+      const maxAge = filler ? 5_000 : 600;
+      const maxTrades = filler ? 25 : 7;
       if (age > maxAge || c.trades > maxTrades) {
         if (!filler) c.decided = true;
         continue;
@@ -168,7 +174,7 @@ await runBot({
       const realSol = Number(curve.real_quote_reserves) / SOL;
       const runup = c.firstPrice > 0 ? c.lastPrice / c.firstPrice : 0;
       const nearPeak = c.peakPrice > 0 && c.lastPrice >= c.peakPrice * 0.92;
-      const triggered = c.lastBuySol >= (filler ? 0.25 : 0.5);
+      const triggered = c.lastBuySol >= (filler ? 0.25 : 1.0);
       const cleanFlow = c.sellSol <= c.buySol * (filler ? 0.6 : 0.35);
       const ok =
         triggered && cleanFlow && nearPeak &&
@@ -186,7 +192,9 @@ await runBot({
       c.decided = true;
       const amount = r.cap < MAX_STAKE ? r.cap : MAX_STAKE;
       if (amount < MIN_STAKE || free < amount + tx) continue;
-      orders.push({ side: 'buy', mint: r.mint, quote_lamports: amount, max_slippage_bps: 2500 });
+      // Tight slippage: in the 2-slot latency a fresh curve can run far;
+      // a refused fill costs nothing, a chased fill buys the top.
+      orders.push({ side: 'buy', mint: r.mint, quote_lamports: amount, max_slippage_bps: 400 });
       pendingBuy.add(r.mint);
       bought += 1;
       free -= amount + tx;
