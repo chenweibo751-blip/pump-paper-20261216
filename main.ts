@@ -11,7 +11,7 @@
 //     the curve, when the creator has not sold, the creator's own buy was
 //     not huge, and only a handful of other wallets are in (a launch
 //     bundled by many wallets in slot one is usually a dump in waiting);
-//   * stake is the harness cap (1% of real reserve) capped at 0.08 SOL,
+//   * stake is the harness cap (1% of real reserve) capped at 0.018 SOL,
 //     so five open positions risk a small slice of the 10 SOL bankroll;
 //   * exit fast: take-profit, strict stop, creator-sell, or a hard
 //     max-hold of a few dozen slots, recycling slots for new launches;
@@ -146,7 +146,7 @@ await runBot({
     let free = state.freeCashLamports();
     const tx = state.txFeeLamports();
     const elapsed = batch.slot - firstSlot;
-    const filler = bought < 24 && elapsed > 30_000;
+    const filler = bought < 24 && elapsed > 20_000;
 
     interface Cand { mint: string; score: number; cap: bigint }
     const ranked: Cand[] = [];
@@ -164,7 +164,7 @@ await runBot({
       const realSol = Number(curve.real_quote_reserves) / SOL;
       const ok =
         !c.creatorSold &&
-        c.creatorBuySol >= 0.2 && c.creatorBuySol <= 2.5 &&
+        c.creatorBuySol >= (filler ? 0 : 0.2) && c.creatorBuySol <= (filler ? 5 : 2.5) &&
         c.buyers.size <= (filler ? 10 : 3) &&
         c.sellSol <= c.buySol * 0.35 &&
         realSol >= 1.1 && realSol <= (filler ? 40 : 20);

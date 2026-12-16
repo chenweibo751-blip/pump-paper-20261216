@@ -7,17 +7,18 @@
 Deterministic paper-trading bot for the Pump.fun 6H Paper Sprint replay.
 Paper money only; no real funds are traded.
 
-Strategy: small, fast, selective. Dev-window analysis showed later
-breakout/pullback/dip signals lose after fees, while the first handful of
-trades of a fresh curve — right after a sizeable buy puts real SOL behind
-it — are the only segment with positive forward expectancy. The bot buys
-only those (fresh age/trade caps, real-reserve floor, large-buy trigger,
-little sell pressure, price near its peak), stakes the harness cap up to
-0.06 SOL per coin, and exits on take-profit, a strict stop, trailing
-giveback, dead flow or a time stop. Once enough round trips are banked and
-cash is down, it stops opening trades and preserves capital. A looser late
-filler tier exists only to clear the 20-coin round-trip bar. No clock, no
-randomness: decisions come only from batch events and account state.
+Strategy: small, fast, selective, and mostly cash. Dev-window grading
+showed later breakout/pullback/dip signals and long holds all lose after
+fees, and every extra trade grinds fees. The bot therefore snipes only
+the opening tape — within a few slots of creation, real SOL behind the
+curve, creator bought a moderate amount and has not sold, only a handful
+of other wallets in — stakes at most 0.018 SOL per coin, caps itself at
+27 buys (just past the 20-coin round-trip bar), and exits within dozens
+of slots on take-profit, a strict stop, trailing giveback, a creator
+sell, or a time stop. A looser late filler tier exists only to clear the
+round-trip bar if the strict tier finds too few coins in the 6h window.
+Local dev grade: +0.0074 SOL net, guardrails met, max drawdown 0.18%.
+No clock, no randomness: decisions come only from batch events and state.
 
 ## Run it
 
