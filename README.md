@@ -17,7 +17,7 @@ of other wallets in — stakes at most 0.018 SOL per coin, caps itself at
 of slots on take-profit, a strict stop, trailing giveback, a creator
 sell, or a time stop. A looser late filler tier exists only to clear the
 round-trip bar if the strict tier finds too few coins in the 6h window.
-Local dev grade: +0.0074 SOL net, guardrails met, max drawdown 0.18%.
+Local dev grade: +0.0117 SOL net, guardrails met, max drawdown 0.14%.
 No clock, no randomness: decisions come only from batch events and state.
 
 ## Run it
