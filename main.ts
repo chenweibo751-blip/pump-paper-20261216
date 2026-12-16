@@ -24,12 +24,14 @@ import { LAMPORTS_PER_SOL, runBot, type OrderInput } from './vendor/makefun-bot.
 
 const SOL = Number(LAMPORTS_PER_SOL);
 const MIN_STAKE = 12_000_000n; // 0.012 SOL, above the 0.01 round-trip bar
-const MAX_STAKE = 80_000_000n; // 0.08 SOL ceiling per coin
-const MAX_BUYS = 160;
-const TAKE_PROFIT = 1.18; // sellable value / cost, fees inside both
-const STOP_LOSS = 0.88;
-const MAX_HOLD_SLOTS = 28;
-const STALE_SLOTS = 16;
+const MAX_STAKE = 25_000_000n; // 0.025 SOL ceiling per coin: fees grind
+const MAX_BUYS = 34; // just past the 20-coin bar; extra trades only bleed
+const TAKE_PROFIT = 1.55; // sellable value / cost, fees inside both
+const STOP_LOSS = 0.86;
+const TRAIL_ARM = 1.35;
+const TRAIL_GIVEBACK = 0.82;
+const MAX_HOLD_SLOTS = 70;
+const STALE_SLOTS = 30;
 const FEE_BPS = 125n; // protocol 95 + creator 30, fallback schedule
 
 interface Coin {
@@ -46,6 +48,7 @@ interface Coin {
 }
 interface Held {
   entrySlot: number;
+  peakRatio: number;
   selling: boolean;
 }
 
@@ -72,7 +75,7 @@ await runBot({
       if (f.side === 'buy') {
         pendingBuy.delete(f.mint);
         if (f.status === 'filled') {
-          held.set(f.mint, { entrySlot: batch.slot, selling: false });
+          held.set(f.mint, { entrySlot: batch.slot, peakRatio: 1, selling: false });
         } else {
           bought -= 1;
         }
@@ -118,11 +121,13 @@ await runBot({
         pos.token_amount, curve.virtual_quote_reserves, curve.virtual_token_reserves,
       );
       const ratio = Number(value) / Number(pos.cost_lamports);
+      if (ratio > h.peakRatio) h.peakRatio = ratio;
       const age = batch.slot - h.entrySlot;
       const c = coins.get(mint);
       const exit =
         ratio >= TAKE_PROFIT ||
         ratio <= STOP_LOSS ||
+        (h.peakRatio >= TRAIL_ARM && ratio <= h.peakRatio * TRAIL_GIVEBACK) ||
         age >= MAX_HOLD_SLOTS ||
         (c !== undefined && c.creatorSold) ||
         (c !== undefined && batch.slot - c.lastTradeSlot >= STALE_SLOTS);
@@ -148,7 +153,7 @@ await runBot({
     for (const [mint, c] of coins) {
       if (c.decided || held.has(mint) || pendingBuy.has(mint)) continue;
       const age = batch.slot - c.createdSlot;
-      if (age > (filler ? 60 : 4)) {
+      if (age > (filler ? 120 : 6)) {
         if (!filler) c.decided = true;
         continue;
       }
@@ -159,10 +164,10 @@ await runBot({
       const realSol = Number(curve.real_quote_reserves) / SOL;
       const ok =
         !c.creatorSold &&
-        c.creatorBuySol <= 3 &&
-        c.buyers.size <= (filler ? 8 : 4) &&
+        c.creatorBuySol <= 4 &&
+        c.buyers.size <= (filler ? 10 : 6) &&
         c.sellSol <= c.buySol * 0.35 &&
-        realSol >= 1.1 && realSol <= 32;
+        realSol >= 1.1 && realSol <= 40;
       if (!ok) continue;
       ranked.push({ mint, score: realSol - c.buyers.size, cap });
     }
