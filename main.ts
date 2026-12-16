@@ -24,14 +24,14 @@ import { LAMPORTS_PER_SOL, runBot, type OrderInput } from './vendor/makefun-bot.
 
 const SOL = Number(LAMPORTS_PER_SOL);
 const MIN_STAKE = 12_000_000n; // 0.012 SOL, above the 0.01 round-trip bar
-const MAX_STAKE = 25_000_000n; // 0.025 SOL ceiling per coin: fees grind
+const MAX_STAKE = 18_000_000n; // 0.018 SOL ceiling per coin: fees grind
 const MAX_BUYS = 34; // just past the 20-coin bar; extra trades only bleed
-const TAKE_PROFIT = 1.55; // sellable value / cost, fees inside both
-const STOP_LOSS = 0.86;
-const TRAIL_ARM = 1.35;
-const TRAIL_GIVEBACK = 0.82;
-const MAX_HOLD_SLOTS = 70;
-const STALE_SLOTS = 30;
+const TAKE_PROFIT = 1.8; // sellable value / cost, fees inside both
+const STOP_LOSS = 0.89;
+const TRAIL_ARM = 1.4;
+const TRAIL_GIVEBACK = 0.8;
+const MAX_HOLD_SLOTS = 50;
+const STALE_SLOTS = 24;
 const FEE_BPS = 125n; // protocol 95 + creator 30, fallback schedule
 
 interface Coin {
