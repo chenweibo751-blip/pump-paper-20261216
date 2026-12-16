@@ -25,7 +25,7 @@ import { LAMPORTS_PER_SOL, runBot, type OrderInput } from './vendor/makefun-bot.
 const SOL = Number(LAMPORTS_PER_SOL);
 const MIN_STAKE = 12_000_000n; // 0.012 SOL, above the 0.01 round-trip bar
 const MAX_STAKE = 18_000_000n; // 0.018 SOL ceiling per coin: fees grind
-const MAX_BUYS = 34; // just past the 20-coin bar; extra trades only bleed
+const MAX_BUYS = 27; // just past the 20-coin bar; extra trades only bleed
 const TAKE_PROFIT = 1.45; // sellable value / cost, fees inside both
 const STOP_LOSS = 0.89;
 const TRAIL_ARM = 1.3;
