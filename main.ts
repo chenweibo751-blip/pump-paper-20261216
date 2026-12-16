@@ -164,10 +164,10 @@ await runBot({
       const realSol = Number(curve.real_quote_reserves) / SOL;
       const ok =
         !c.creatorSold &&
-        c.creatorBuySol <= 4 &&
-        c.buyers.size <= (filler ? 10 : 6) &&
+        c.creatorBuySol >= 0.2 && c.creatorBuySol <= 2.5 &&
+        c.buyers.size <= (filler ? 10 : 3) &&
         c.sellSol <= c.buySol * 0.35 &&
-        realSol >= 1.1 && realSol <= 40;
+        realSol >= 1.1 && realSol <= (filler ? 40 : 20);
       if (!ok) continue;
       ranked.push({ mint, score: realSol - c.buyers.size, cap });
     }
